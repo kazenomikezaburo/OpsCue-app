@@ -1,0 +1,119 @@
+name: Offline build and synthetic UI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: CI-2A Next.js Build
+            target: .
+          - name: CI-2B Synthetic UI static checks
+            target: tools/ui-preview
+    defaults:
+      run:
+        working-directory: ${{ matrix.target }}
+    steps:
+      - name: Checkout PR merge commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up Node 22.23.3
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '22.23.3'
+          check-latest: false
+          package-manager-cache: false
+      - name: Verify lockfile sources and install without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'Tested merge commit: %s\n' "$(git rev-parse HEAD)"
+          test "$(node --version)" = v22.23.3
+          if [[ "${{ matrix.target }}" == tools/ui-preview ]]; then
+            test ! -L ../../tools && test ! -L ../../tools/ui-preview
+            test ! -e ../../.npmrc && test ! -L ../../.npmrc
+          fi
+          for env_root in "${{ github.workspace }}" "$PWD"; do
+            if [[ -n "$(find "$env_root" -maxdepth 1 -name '.env*' ! -name '.env.example' -print -quit)" ]]; then
+              echo 'Unexpected .env file or directory; refusing execution.'
+              exit 1
+            fi
+            test ! -L "$env_root/.env.example"
+          done
+          test ! -e .npmrc && test ! -L .npmrc || exit 1
+          test -f package-lock.json && test ! -L package-lock.json || exit 1
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+
+          const { lockfileVersion, packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          if (lockfileVersion !== 3 || !packages?.['']) {
+            throw new Error('Expected an npm v3 lockfile with a root package');
+          }
+          for (const [path, entry] of Object.entries(packages)) {
+            if (path === '') continue;
+            // npm records bundled dependencies without a separate tarball or integrity.
+            const parentPath = path.slice(0, path.lastIndexOf('/node_modules/'));
+            if (entry.inBundle === true && !entry.link && !entry.resolved
+                && path.includes('/node_modules/') && packages[parentPath]) continue;
+            const url = URL.parse(entry.resolved ?? '');
+            if (entry.link || !entry.integrity || url?.origin !== 'https://registry.npmjs.org'
+                || url.username || url.password) {
+              throw new Error('Expected integrity-pinned dependencies from the public npm registry');
+            }
+          }
+          JS
+          npm_home="$(mktemp -d "$RUNNER_TEMP/opscue-npm.XXXXXX")"
+          touch "$npm_home/user.npmrc" "$npm_home/global.npmrc"
+          env -i HOME="$npm_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
+            npm ci --ignore-scripts --no-audit --no-fund \
+            --registry=https://registry.npmjs.org --userconfig="$npm_home/user.npmrc" --globalconfig="$npm_home/global.npmrc"
+      - name: Run approved checks in a network namespace
+        shell: bash
+        env:
+          CHECK_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          check_home="$(mktemp -d "$RUNNER_TEMP/opscue-check.XXXXXX")"
+          sudo --non-interactive unshare --net -- \
+            setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --no-new-privs -- \
+            env -i HOME="$check_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
+            CI=true NEXT_TELEMETRY_DISABLED=1 npm_config_ignore_scripts=true CHECK_TARGET="$CHECK_TARGET" \
+            bash -e -s <<'CHECKS'
+          node -e 'if (Object.keys(require("node:os").networkInterfaces()).some(name => name !== "lo")) process.exit(1)'
+          printf 'Network namespace verified: no non-loopback interfaces.\n'
+          run_check() {
+            local label="$1" result=0
+            shift
+            "$@" || result=$?
+            printf '%s exit: %s\n' "$label" "$result"
+            return "$result"
+          }
+          case "$CHECK_TARGET" in
+            .)
+              export NODE_ENV=production
+              run_check 'Next.js Build' npm run build
+              ;;
+            tools/ui-preview)
+              run_check 'UI source boundary' npm run check:boundary
+              result=0
+              run_check 'UI boundary regressions' node --test scripts/check-boundary.test.mjs scripts/boundary-hardening.test.mjs || result=1
+              run_check 'UI TypeScript' npm run typecheck || result=1
+              run_check 'UI fixture display contracts' node --test scripts/pre-shift-preview.test.mjs scripts/worker-next-shift.test.mjs || result=1
+              exit "$result"
+              ;;
+            *) exit 1 ;;
+          esac
+          CHECKS
