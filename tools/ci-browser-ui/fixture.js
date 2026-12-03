@@ -6,9 +6,11 @@ const state = new URLSearchParams(location.search).get('state');
 const detail = location.pathname !== list;
 
 function renderList() {
-  screen.innerHTML = `<h1>募集一覧</h1><article id="synthetic-1"><h2>${title}</h2>${facts}
-    <p>応募できます</p><a id="detail-link" href="${list}/synthetic-1?page=2">募集詳細を開く</a></article>`;
-  if (location.hash === '#synthetic-1') document.querySelector('#detail-link').focus();
+  screen.innerHTML = `<h1>募集一覧</h1><article><h2>${title}</h2>${facts}
+    <p>応募できます</p><a id="synthetic-1" href="${list}/synthetic-1?page=2">募集詳細を開く</a></article>`;
+  if (location.hash === '#synthetic-1') {
+    requestAnimationFrame(() => document.querySelector('#synthetic-1')?.focus());
+  }
 }
 
 function renderDetail() {
