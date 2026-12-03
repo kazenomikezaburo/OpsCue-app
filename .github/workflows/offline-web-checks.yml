@@ -31,6 +31,11 @@ jobs:
           set -euo pipefail
           printf 'Tested merge commit: %s\n' "$(git rev-parse HEAD)"
           test "$(node --version)" = v22.23.3
+          unexpected_env="$(find . -maxdepth 1 -name '.env*' ! -name '.env.example' -print -quit)"
+          if [[ -n "$unexpected_env" || -L .env.example ]]; then
+            echo 'Unexpected .env entry or linked .env.example; refusing execution.'
+            exit 1
+          fi
           test ! -e .npmrc && test ! -L .npmrc || exit 1
           test -f package-lock.json && test ! -L package-lock.json || exit 1
           node --input-type=module <<'JS'
