@@ -34,3 +34,12 @@
 ```
 
 No task should be marked complete solely because a chat says it was completed. Confirm actual GitHub state, then cite its source.
+
+## 2026-12-03 JST — 初期Issue
+
+| ID | Issue | 状態 |
+| --- | --- | --- |
+| PM-DEV-01 | [#27](https://github.com/kazenomikezaburo/OpsCue-app/issues/27) | ルール改訂 |
+| FE-REC-01 | [#28](https://github.com/kazenomikezaburo/OpsCue-app/issues/28) | 担当者別の実装承認待ち |
+| BE-P0-02 | [#29](https://github.com/kazenomikezaburo/OpsCue-app/issues/29) | 担当者別の実装承認待ち。実DB受入前はマージ不可 |
+| INF-01 | [#30](https://github.com/kazenomikezaburo/OpsCue-app/issues/30) | 方式選定。動的構築・実DB試験は既存の停止条件を維持 |

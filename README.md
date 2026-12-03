@@ -5,7 +5,7 @@ WorkerとAdminの業務をつなぐWebアプリです。既存機能を活用し
 - Worker：募集・応募、勤務予定・条件、当日の確認、勤怠、通知
 - Admin：案件・勤務・配置、スタッフ管理、勤怠確認、連絡・対応状況
 
-## 共有状態
+## 共有状態（過去の記録）
 開発拠点は[OpsCue-app](https://github.com/kazenomikezaburo/OpsCue-app)です。ローカルGitは初期化済みで、現在のブランチはmainです。未コミット変更があります。GitHub側の公開範囲、反映状態、招待受諾、保護設定は未確認です。文書整備・ローカルコピーはGitHub共有承認を意味しません。
 所有権、業務情報の開示、ライセンス、依存関係の最終承認は未完了です。
 過去39コミット、原本証拠、秘密情報疑い8件、権利保留6件は移行しません。
@@ -162,3 +162,7 @@ node_modulesとネイティブバイナリを共有しません。依存ライ�
 JourneyとRecruitment契約の本文は過去時点のCONTRACT FROZEN / NOT IMPLEMENTEDを保持しています。現在の実装・画面・RLSとの一致は未確認です。冒頭の機能紹介も全機能の動作保証ではなく、未確認のJourney機能や契約要件を実装済みと断定しません。
 
 未解決：docs/ui-1-admin-ia-route-plan.md、画面構成台帳・画面構成Markdown正本の所在・版は未確認です。docs/ui_reference/には16件の参考資料が存在しますが、取得経路・再配布条件・公開可否は未確認です。Figma正本・版・アクセス権・現行UIとの整合も未確認です。資料の存在や索引への掲載を、実装適合・権利確認・公開承認の証拠とは扱いません。
+
+## 現在の開発入口
+
+開発本体は kazenomikezaburo/OpsCue-app。担当、着手時の基準SHA、受入はIssueに記録する。開発手順は [CONTRIBUTING.md](CONTRIBUTING.md)、操作境界は [AGENTS.md](AGENTS.md)、観測時点の状態は [CURRENT_STATE.md](docs/ai-context/CURRENT_STATE.md) を参照する。仕様は版と領域別の正本を確認し、公開審査済みの情報だけを記載する。

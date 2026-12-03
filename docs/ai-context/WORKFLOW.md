@@ -66,3 +66,7 @@ Create a **new** task chat without past transcript. Provide only repo name and i
 ## Fallback
 
 If a shared ChatGPT link returns empty/zero bytes, do not treat it as proof that the original chat is gone. Continue from repository sources; optionally parse a user-supplied conversation data export for missing historical approval evidence. Never upgrade an unavailable chat excerpt into current approval.
+
+## Issueでの着手と引継ぎ
+
+着手時にIssue、基準SHA、専用領域、変更範囲と適用許可を確認する。発効済みDEC-13または個別承認の範囲内で実装・検証を進める。進捗はIssue・Projects、差分と検証はPRで共有し、前提変更や停止事項だけを相談する。実DB受入待ちはDraftとして扱う。
