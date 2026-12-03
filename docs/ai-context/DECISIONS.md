@@ -36,3 +36,9 @@
 - Any historical provider/DB/migration execution approvals: do not infer from previous test runs or a summary. Record only after primary evidence is recovered.
 
 Missing primary evidence => **UNVERIFIED**, not an invented decision.
+
+## DEC-13 — 通常開発の包括許可
+
+2026-12-03 JST、PMが運用方針とPM-DEV-01の実行を承認。[#27](https://github.com/kazenomikezaburo/OpsCue-app/issues/27)
+
+包括許可は改訂PRのマージ、3人の合意、各担当の専用作業領域と実行条件確認まで未発効。発効後は条件が維持される間有効。失効・再確認条件と具体的な操作はCONTRIBUTINGを参照する。過去の承認、検証証拠、HOLD・BLOCKEDは継承する。

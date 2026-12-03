@@ -67,3 +67,7 @@ Both suites reported zero failed, cancelled, skipped and TODO tests in each run.
 4. Maintain `TASKS.md` at task close and refresh this snapshot by checking main SHA.
 
 **Safe restart:** Read `RULES.md`, `WORKFLOW.md`, `TASKS.md`, then live GitHub state. If a cited source is missing, mark **BLOCKED/UNVERIFIED** and continue only within safe read-only boundaries.
+
+## 2026-12-03 JST — PM-DEV-01
+
+基準SHAは `9e4a8dc18a2307e22163aece9f6842e2778a7c5c`。開発体制の移行を [#27](https://github.com/kazenomikezaburo/OpsCue-app/issues/27) で追跡する。Draft 2は移行設計の基準。内部原本は公開対象外。DEC-13は発効条件待ち。上記の過去のCI証拠は各run・対象SHAに紐付けて保持する。
