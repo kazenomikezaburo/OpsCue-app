@@ -87,7 +87,13 @@ jobs:
         run: |
           set -euo pipefail
           check_home="$(mktemp -d "$RUNNER_TEMP/opscue-check.XXXXXX")"
-          sudo --non-interactive unshare --net -- \
+          sudo --non-interactive unshare --net -- bash -e -c '
+            if [[ "$1" == . ]]; then
+              ip link set dev lo up
+            fi
+            shift
+            exec "$@"
+          ' namespace "$CHECK_TARGET" \
             setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --no-new-privs -- \
             env -i HOME="$check_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
             CI=true NEXT_TELEMETRY_DISABLED=1 npm_config_ignore_scripts=true CHECK_TARGET="$CHECK_TARGET" \
@@ -107,10 +113,15 @@ jobs:
               run_check 'Next.js Build' npm run build
               ;;
             tools/ui-preview)
-              run_check 'UI source boundary' npm run check:boundary
               result=0
+              boundary=0
+              run_check 'UI source boundary' npm run check:boundary || boundary=$?
               run_check 'UI boundary regressions' node --test scripts/check-boundary.test.mjs scripts/boundary-hardening.test.mjs || result=1
               run_check 'UI TypeScript' npm run typecheck || result=1
+              if (( boundary != 0 )); then
+                echo 'UI fixture display contracts: BLOCKED by source boundary.'
+                exit "$boundary"
+              fi
               run_check 'UI fixture display contracts' node --test scripts/pre-shift-preview.test.mjs scripts/worker-next-shift.test.mjs || result=1
               exit "$result"
               ;;
