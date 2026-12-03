@@ -54,9 +54,10 @@ jobs:
           }
           JS
           npm_home="$(mktemp -d "$RUNNER_TEMP/opscue-npm.XXXXXX")"
+          touch "$npm_home/user.npmrc" "$npm_home/global.npmrc"
           env -i HOME="$npm_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
             npm ci --ignore-scripts --no-audit --no-fund \
-            --registry=https://registry.npmjs.org --userconfig=/dev/null --globalconfig=/dev/null
+            --registry=https://registry.npmjs.org --userconfig="$npm_home/user.npmrc" --globalconfig="$npm_home/global.npmrc"
       - name: Run typecheck and lint without network access
         shell: bash
         run: |
