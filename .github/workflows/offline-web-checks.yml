@@ -1,0 +1,78 @@
+name: Offline web checks
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  web-static:
+    name: Web typecheck and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR merge commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up Node 22.23.3
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '22.23.3'
+          check-latest: false
+          package-manager-cache: false
+      - name: Verify lockfile sources and install without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'Tested merge commit: %s\n' "$(git rev-parse HEAD)"
+          test "$(node --version)" = v22.23.3
+          test ! -e .npmrc && test ! -L .npmrc || exit 1
+          test -f package-lock.json && test ! -L package-lock.json || exit 1
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+
+          const { lockfileVersion, packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          if (lockfileVersion !== 3 || !packages?.['']) {
+            throw new Error('Expected an npm v3 lockfile with a root package');
+          }
+          for (const [path, entry] of Object.entries(packages)) {
+            if (path === '') continue;
+            // npm records bundled dependencies without a separate tarball or integrity.
+            const parentPath = path.slice(0, path.lastIndexOf('/node_modules/'));
+            if (entry.inBundle === true && !entry.link && !entry.resolved
+                && path.includes('/node_modules/') && packages[parentPath]) continue;
+            const url = URL.parse(entry.resolved ?? '');
+            if (entry.link || !entry.integrity || url?.origin !== 'https://registry.npmjs.org'
+                || url.username || url.password) {
+              throw new Error('Expected integrity-pinned dependencies from the public npm registry');
+            }
+          }
+          JS
+          npm_home="$(mktemp -d "$RUNNER_TEMP/opscue-npm.XXXXXX")"
+          env -i HOME="$npm_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
+            npm ci --ignore-scripts --no-audit --no-fund \
+            --registry=https://registry.npmjs.org --userconfig=/dev/null --globalconfig=/dev/null
+      - name: Run typecheck and lint without network access
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_home="$(mktemp -d "$RUNNER_TEMP/opscue-check.XXXXXX")"
+          sudo --non-interactive unshare --net -- \
+            setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --no-new-privs -- \
+            env -i HOME="$check_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
+            NEXT_TELEMETRY_DISABLED=1 npm_config_ignore_scripts=true \
+            bash -e -s <<'CHECKS'
+          node -e 'if (Object.keys(require("node:os").networkInterfaces()).some(name => name !== "lo")) process.exit(1)'
+          printf 'Network namespace verified: no non-loopback interfaces.\n'
+          typecheck=0
+          lint=0
+          npm run typecheck:web || typecheck=$?
+          npm run lint:web || lint=$?
+          printf 'TypeScript exit: %s\nLint exit: %s\n' "$typecheck" "$lint"
+          (( typecheck == 0 && lint == 0 ))
+          CHECKS
