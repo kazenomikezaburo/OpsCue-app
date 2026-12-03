@@ -35,3 +35,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Protect the old dispatch-os DB/543xx environment and supabase_db_dispatch-os. New expected project/ports are opscue-app-dev / API55321 / DB55322; names and ports alone do not prove identity or isolation. Fail closed when target verification is incomplete.
 - Protect the existing Manager's Auth/profile/password/branch access and DEMO-001. Do not repair, overwrite, delete, or recreate them without separate explicit authorization.
 - Do not read or expose secret values from .env.local or credentials unless explicitly authorized for a necessary operation; never publish secrets in code, logs, GitHub, or command arguments. Keep existing RLS, authorization, and minimal-change rules intact.
+
+## 作業開始と操作許可
+
+Issue、採用済み契約、基準SHA、担当、専用作業領域、許可記録を照合する。既存の未コミット・未追跡作業は保持する。発効済みのDEC-13または個別承認に含まれる操作は、実装から検証・報告まで自律的に進める。Levelだけを根拠に操作を開始しない。
+
+DEC-13は改訂PRのマージ、3人の合意、各担当の専用作業領域と実行条件の確認後に発効する。対象・コマンド・通信先・生成先を確認できる形で記録する。範囲外、対象不一致、承認失効、意図しない書込み・通信、保全対象への接触で該当操作を止める。
+
+実DB受入が必須のPRは証拠が揃うまでDraftを維持し、マージしない。実装完了、製品受入、リリースを分ける。旧環境、I-2、HOLD・BLOCKED、FR-16の実接続制限を維持する。
