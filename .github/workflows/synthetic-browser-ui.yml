@@ -1,0 +1,100 @@
+name: Synthetic browser UI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  recruitment:
+    name: CI-2C synthetic recruitment browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/ci-browser-ui
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '22.23.3'
+          package-manager-cache: false
+      - name: Provision exact Playwright and its Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'Tested merge commit: %s\n' "$(git rev-parse HEAD)"
+          test "$(node --version)" = v22.23.3
+          for dir in ../.. .; do
+            unexpected="$(find "$dir" -maxdepth 1 \( -name '.npmrc' -o \( -name '.env*' ! -name '.env.example' \) \) -print -quit)"
+            test -z "$unexpected" && test ! -L "$dir/.env.example" || exit 1
+          done
+          test ! -L ../ci-browser-ui && test ! -L ../../tools
+          test -f package-lock.json && test ! -L package-lock.json
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const { lockfileVersion, packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          const version = '1.65.0';
+          const expected = new Map([
+            ['node_modules/@playwright/test', version],
+            ['node_modules/playwright', version],
+            ['node_modules/playwright-core', version],
+            ['node_modules/fsevents', '2.3.2'],
+          ]);
+          if (lockfileVersion !== 3 || packages['']?.devDependencies?.['@playwright/test'] !== version)
+            throw new Error('Unexpected lockfile root');
+          for (const [name, item] of Object.entries(packages)) {
+            if (!name) continue;
+            const src = new URL(item.resolved);
+            if (expected.get(name) !== item.version || !item.integrity || item.link ||
+                src.origin !== 'https://registry.npmjs.org' || src.username || src.password)
+              throw new Error('Unexpected dependency input');
+            expected.delete(name);
+          }
+          if ([...expected.keys()].some(name => name !== 'node_modules/fsevents'))
+            throw new Error('Missing Playwright dependency');
+          JS
+          prep_home="$(mktemp -d "$RUNNER_TEMP/opscue-browser-prep.XXXXXX")"
+          touch "$prep_home/user.npmrc" "$prep_home/global.npmrc"
+          env -i HOME="$prep_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
+            npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org \
+            --userconfig="$prep_home/user.npmrc" --globalconfig="$prep_home/global.npmrc"
+          env -i HOME="$prep_home" PATH="$PATH" TMPDIR="$RUNNER_TEMP" \
+            PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/opscue-chromium" \
+            node node_modules/@playwright/test/cli.js install chromium
+      - name: Prove isolation and run Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/opscue-browser.XXXXXX")"
+          export CI_BROWSER_UID="$(id -u)" CI_BROWSER_GID="$(id -g)"
+          host_network="$(readlink /proc/self/ns/net)"
+          host_pid="$(readlink /proc/self/ns/pid)"
+          # PID namespace teardown kills remaining descendants, including detached ones.
+          sudo -n timeout --signal=TERM --kill-after=5s 15s \
+            unshare --pid --fork --kill-child=SIGKILL --mount-proc -- \
+            setpriv --reuid "$CI_BROWSER_UID" --regid "$CI_BROWSER_GID" --clear-groups --no-new-privs -- \
+            bash -e -c 'test "$$" -eq 1; (sleep 3; touch "$1/escaped") </dev/null >/dev/null 2>&1 & touch "$1/spawned"' probe "$scratch"
+          sleep 4
+          test -f "$scratch/spawned" && test ! -e "$scratch/escaped"
+          echo 'PID namespace descendant teardown verified.'
+          sudo -n timeout --signal=TERM --kill-after=10s 180s \
+            unshare --net --pid --fork --kill-child=SIGKILL --mount-proc -- \
+            bash -e -c '
+              ip link set dev lo up
+              test "$(readlink /proc/self/ns/net)" != "$1"
+              test "$(readlink /proc/self/ns/pid)" != "$2"
+              test -z "$(ip -4 route show default)" && test -z "$(ip -6 route show default)"
+              shift 2
+              exec "$@"
+            ' namespace "$host_network" "$host_pid" \
+            setpriv --reuid "$CI_BROWSER_UID" --regid "$CI_BROWSER_GID" --clear-groups --no-new-privs -- \
+            env -i HOME="$scratch" PATH="$PATH" TMPDIR="$scratch" CI=true \
+            PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/opscue-chromium" \
+            CI_BROWSER_EVIDENCE="$scratch/evidence" bash -e run-isolated.sh
+          echo 'Synthetic browser job completed; evidence stays in the runner temporary directory.'
