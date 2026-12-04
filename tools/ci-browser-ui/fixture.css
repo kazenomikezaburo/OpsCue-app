@@ -1,0 +1,6 @@
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #172331; background: #f4f6f9; }
+main { box-sizing: border-box; max-width: 48rem; margin: auto; padding: 1rem; overflow-wrap: anywhere; }
+article, form { background: white; border: 1px solid #c8d1dc; border-radius: .5rem; padding: 1rem; }
+a, button { display: inline-flex; align-items: center; min-height: 44px; }
+:focus-visible { outline: 3px solid #0059b2; outline-offset: 3px; }
+label { display: block; margin-bottom: .5rem; }

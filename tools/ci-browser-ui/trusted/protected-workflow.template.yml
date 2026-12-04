@@ -1,0 +1,27 @@
+# DESIGN ARTIFACT ONLY. Kept outside .github/workflows. Not an adopted workflow.
+# Future destination: separately protected control repository, NOT the product PR.
+name: Protected CI browser supervisor (not adopted)
+on:
+  workflow_dispatch:
+    inputs:
+      approval_id:
+        description: PM record identifier only; never a command, path or candidate SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  adoption-required:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Refuse until separately adopted and privileged execution is authorized
+        shell: bash
+        run: |
+          echo 'CI_BROWSER_CONTROL_WORKFLOW_NOT_ADOPTED'
+          exit 1
+# No checkout, credential, environment, dispatch token or privileged execution is
+# wired here. PM must approve the control repository ACL/protection, immutable
+# workflow + launcher SHAs, trusted approval registry and execution separately.
+# The reviewed control workflow must resolve approval_id from that registry,
+# not accept product PR workflow context, commands or launch scripts as authority.
