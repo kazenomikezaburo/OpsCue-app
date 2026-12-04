@@ -65,3 +65,18 @@ and may use the network; test execution cannot use that network. The result must
 have exactly 56 executed/passing cases and no failure, cancellation, skip or TODO.
 This validates the pure comparator, not approval authenticity, live isolation of
 the product, an executor or any database operation.
+
+Before any copy, `.github/ci/ci3-stage-inputs.sh` explicitly rejects linked/missing
+parent directories and linked/non-regular/missing inputs. It validates both files
+before copying either and exits explicitly; it does not rely on `set -e` or an
+AND-list to abort. Eleven synthetic Linux cases instrument `cp` and `node` and
+require invalid inputs to reach neither operation, including an invalid second
+file. The existing 56 comparator cases are unchanged.
+
+The preflight/tests are candidate PR shell code and run as the ordinary runner
+user without sudo or credentials. They are not a protected launcher. The fixed OS
+namespace/setpriv commands in the optional workflow lower identity before the
+candidate Node code; no candidate shell script is passed to sudo. The PR workflow
+itself remains PR-editable on an ephemeral, credential-free runner, so this check
+is never an authority for privileged/live operations. CI-2C's separately protected
+Workflow/launcher boundary remains a distinct future adoption requirement.
