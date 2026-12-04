@@ -44,7 +44,9 @@ for mode in file-refusal network-refusal; do
   result=0
   run_case "$mode" 30s > "$scratch/$mode.log" 2>&1 || result=$?
   test "$result" -eq 1
-  grep -q 'ISOLATION_REFUSED' "$scratch/$mode.log"
+  reason=FILE_BOUNDARY
+  [[ "$mode" != network-refusal ]] || reason=NETWORK_BOUNDARY
+  grep -q "ISOLATION_REFUSED: $reason" "$scratch/$mode.log"
   test ! -e "$scratch/$mode/accepted"
   test ! -e "$scratch/$mode/browser-started"
   printf 'Isolation violation refused before execution: %s\n' "$mode"

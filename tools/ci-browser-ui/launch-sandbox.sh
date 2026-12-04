@@ -24,4 +24,4 @@ exec bwrap --unshare-pid --unshare-ipc --unshare-uts --new-session --die-with-pa
   --setenv PATH /runtime:/usr/bin:/bin --setenv HOME /tmp \
   --setenv TMPDIR /tmp --setenv CI true --setenv PLAYWRIGHT_BROWSERS_PATH /browsers \
   --setenv CI_BROWSER_EVIDENCE /output/evidence --setenv CI_BROWSER_MODE "$mode" \
-  setpriv --reuid "$run_uid" --regid "$run_gid" --clear-groups --bounding-set=-all --no-new-privs -- bash -e run-isolated.sh
+  setpriv --reuid "$run_uid" --regid "$run_gid" --clear-groups --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs -- bash -e run-isolated.sh
