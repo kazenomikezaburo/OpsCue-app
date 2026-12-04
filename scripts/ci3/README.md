@@ -4,8 +4,9 @@
 comparison of separately supplied records. The result is frozen and always contains
 `executionAuthorized: false`. It never reads files, hashes bytes, discovers a target,
 connects to a database, executes SQL, calls Auth, loads secrets, or starts processes.
-No workflow or required check is added. Test data and SQL filenames are synthetic;
-no SQL file is created or executed.
+An independent optional workflow runs only these synthetic tests on Node 22.23.3;
+no existing workflow or required check is changed. Test data and SQL filenames are
+synthetic; no SQL file is created or executed.
 
 ## Version 1 contract
 
@@ -51,3 +52,15 @@ operation-specific PM authorization remain future gates. Supabase invitation and
 Backend migration plan remain prerequisites for their respective live stages.
 
 Run only the synthetic tests: `node --test scripts/ci3/validate-input.test.mjs`.
+
+The optional `ci3-input-checks.yml` copies the two regular source files into a
+dedicated temporary directory and runs them with a cleared environment, non-root
+identity, no-new-privs and a separate network/PID namespace. The network namespace
+has no configured interfaces or routes. Node's permission model permits reads of
+only that input directory; filesystem writes, child processes, workers and native
+addons are not enabled. Single-process test isolation avoids child-process grants.
+No dependencies are installed. Actions/Node acquisition happens before the tests
+and may use the network; test execution cannot use that network. The result must
+have exactly 56 executed/passing cases and no failure, cancellation, skip or TODO.
+This validates the pure comparator, not approval authenticity, live isolation of
+the product, an executor or any database operation.
