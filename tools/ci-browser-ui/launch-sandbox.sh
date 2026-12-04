@@ -5,6 +5,8 @@ source_dir=$1 browsers=$2 output=$3 node_binary=$4 run_uid=$5 run_gid=$6 mode=$7
 ip link set dev lo up
 if [[ "$mode" == network-refusal ]]; then
   ip link add forbidden0 type veth peer name forbidden1
+  ip address add 192.0.2.2/32 dev forbidden0
+  ip link set forbidden0 up
 fi
 extra=()
 if [[ "$mode" == file-refusal ]]; then

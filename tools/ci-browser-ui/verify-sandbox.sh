@@ -12,7 +12,15 @@ printf 'non-secret host sentinel\n' > "$host_home/sentinel"
   createServer().listen(process.argv[1]);
 ' "$host_home/socket" &
 socket_pid=$!
-trap 'kill "$socket_pid" 2>/dev/null || true; wait "$socket_pid" 2>/dev/null || true' EXIT
+cleanup() {
+  if [[ -n "${timeout_pid:-}" ]]; then
+    kill "$timeout_pid" 2>/dev/null || true
+    wait "$timeout_pid" 2>/dev/null || true
+  fi
+  kill "$socket_pid" 2>/dev/null || true
+  wait "$socket_pid" 2>/dev/null || true
+}
+trap cleanup EXIT
 trap 'echo "Sandbox verification failed at line $LINENO"; for log in "$scratch"/*.log; do [[ ! -f "$log" ]] || tail -n 30 "$log"; done' ERR
 for attempt in {1..50}; do
   [[ -S "$host_home/socket" ]] && break
@@ -67,6 +75,7 @@ exec {net_fd}< "${processes[0]}/ns/net"
 nsenter --net="/proc/$$/fd/$net_fd" ss -ltn | grep -q ':5179 '
 result=0
 wait "$timeout_pid" || result=$?
+unset timeout_pid
 test "$result" -eq 124
 for attempt in {1..50}; do
   [[ -z "$(host_processes)" ]] && break

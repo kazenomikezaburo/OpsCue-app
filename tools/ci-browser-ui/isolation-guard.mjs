@@ -4,6 +4,10 @@ function refuse() {
   console.error('ISOLATION_REFUSED');
   process.exit(1);
 }
+const status = readFileSync('/proc/self/status', 'utf8');
+if (!/^NoNewPrivs:\s+1$/m.test(status) ||
+    ['CapInh', 'CapPrm', 'CapEff', 'CapBnd', 'CapAmb'].some(name =>
+      !new RegExp('^' + name + ':\\s+0+$', 'm').test(status))) refuse();
 const interfaces = networkInterfaces();
 if (process.getuid() === 0 || Object.keys(interfaces).some(name => name !== 'lo') ||
     !interfaces.lo?.some(({ address }) => address === '127.0.0.1') ||
