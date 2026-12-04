@@ -14,7 +14,17 @@ function loadComponent(path, mocks = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   });
   const exports = {};
-  vm.runInNewContext(outputText, { exports, require: (name) => mocks[name] ?? require(name) });
+  function resolve(name) {
+    const mock = Object.hasOwn(mocks, name) ? mocks[name] : undefined;
+    if (mock != null) return mock;
+    switch (name) {
+      case "react": return require("react");
+      case "react/jsx-runtime": return require("react/jsx-runtime");
+      case "next/link": return require("next/link");
+      default: throw new Error("Unexpected shift view dependency: " + name);
+    }
+  }
+  vm.runInNewContext(outputText, { exports, require: resolve });
   return exports;
 }
 
