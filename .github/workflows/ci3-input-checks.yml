@@ -47,7 +47,7 @@ jobs:
             setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --no-new-privs -- \
             env -i HOME="$scratch" TMPDIR="$scratch" PATH=/usr/bin:/bin \
             "$approved_node" --permission --allow-fs-read="$scratch/inputs" \
-            --test --experimental-test-isolation=none --test-reporter=tap \
+            --test-reporter=tap \
             "$scratch/inputs/validate-input.test.mjs" > "$scratch/result.tap" 2> "$scratch/stderr" || result=$?
           token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
           printf '::stop-commands::%s\n' "$token"

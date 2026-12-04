@@ -58,7 +58,8 @@ dedicated temporary directory and runs them with a cleared environment, non-root
 identity, no-new-privs and a separate network/PID namespace. The network namespace
 has no configured interfaces or routes. Node's permission model permits reads of
 only that input directory; filesystem writes, child processes, workers and native
-addons are not enabled. Single-process test isolation avoids child-process grants.
+addons are not enabled. Direct execution of the `node:test` entrypoint avoids the
+test-discovery filesystem walk and runs in one process without child-process grants.
 No dependencies are installed. Actions/Node acquisition happens before the tests
 and may use the network; test execution cannot use that network. The result must
 have exactly 56 executed/passing cases and no failure, cancellation, skip or TODO.
