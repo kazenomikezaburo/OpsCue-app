@@ -46,4 +46,4 @@ DEC-13は改訂PRのマージ、3人の合意、各担当の専用作業領域�
 
 ## Pullfrogによる開発支援
 
-Codexは設計・実装・修正・検証、Pullfrogは技術レビュー・再レビュー・Issue分析・ラベル付与、GitHub Actionsは自動検証、人間は仕様判断・正式Approve・マージ・リリースを担当する。Pullfrogによる自動実装・自動push・自動Approve・自動マージ・自動CI修正を使用しない。AIレビューは人間の承認を代替しない。Pullfrogの設定変更・有料実行はPM本人の別承認を要する。
+Codexは設計・実装・修正・検証、Pullfrogは技術レビュー・再レビュー・Issue分析・ラベル付与、GitHub Actionsは自動検証、人間は仕様判断・正式Approve・マージ・リリースを担当する。起動方法（自動実行・手動依頼・メンション・Console等）を問わず、Pullfrogによる実装・push・正式Approve・マージ・CI修正を禁止する。AIレビューは人間の承認を代替しない。Pullfrogの設定変更・有料実行はPM本人の別承認を要する。
