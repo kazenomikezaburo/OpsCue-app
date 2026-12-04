@@ -90,6 +90,36 @@ if nsenter --net="/proc/$$/fd/$net_fd" ss -ltn | grep -q ':5179 '; then
 fi
 exec {net_fd}<&-
 echo 'Forced timeout exit 124; all namespace descendants and listener gone (outside observation).'
-run_case browser 180s
+# Normal completion must satisfy the same outside observation, on port 5178.
+run_case browser 180s > "$scratch/browser.log" 2>&1 &
+timeout_pid=$!
+for attempt in {1..100}; do
+  [[ -f "$scratch/browser/ready" ]] && break
+  sleep .1
+done
+test -f "$scratch/browser/ready"
+pid_namespace=$(cat "$scratch/browser/pid-namespace")
+net_namespace=$(cat "$scratch/browser/net-namespace")
+mapfile -t processes < <(host_processes)
+test "${#processes[@]}" -ge 3
+test "$(readlink "${processes[0]}/ns/net")" = "$net_namespace"
+exec {net_fd}< "${processes[0]}/ns/net"
+nsenter --net="/proc/$$/fd/$net_fd" ss -ltn | grep -q ':5178 '
+touch "$scratch/browser/observed"
+result=0
+wait "$timeout_pid" || result=$?
+unset timeout_pid
+cat "$scratch/browser.log"
+test "$result" -eq 0
 test -f "$scratch/browser/browser-started"
-echo 'Normal browser completion and namespace teardown succeeded.'
+for attempt in {1..50}; do
+  [[ -z "$(host_processes)" ]] && break
+  sleep .1
+done
+test -z "$(host_processes)"
+if nsenter --net="/proc/$$/fd/$net_fd" ss -ltn | grep -q ':5178 '; then
+  echo 'Normal completion listener survived' >&2
+  exit 1
+fi
+exec {net_fd}<&-
+echo 'Normal completion: all namespace descendants and listener gone (outside observation).'

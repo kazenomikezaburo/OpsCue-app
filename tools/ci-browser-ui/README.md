@@ -1,3 +1,23 @@
+> BLOCKED after review of head 6236fa3. The workflow intentionally refuses before
+> checkout/provisioning/privileged execution: CI_BROWSER_TRUSTED_LAUNCHER_REQUIRED.
+> Earlier green browser/timeout results are historical, not acceptance of this head.
+
+## Protected launcher adoption required
+
+The privileged workflow/launcher must come from a separately reviewed, protected
+reference with a PM-approved immutable SHA. Candidate PR files must only execute
+after mount/network separation and privilege drop. The current main does not
+contain that trusted launcher. Copying candidate scripts, or trusting a SHA/hash
+provided by the candidate itself, does not solve this bootstrap requirement.
+No fallback is allowed. Selecting/adopting the protected launcher and permitting
+its execution is a separate PM decision; this PR does not merge or self-approve it.
+
+Normal-completion observation has been prepared with a ready/observed handshake,
+outside PID namespace capture and a pinned network namespace FD. It requires the
+5178 listener to exist before tests and no descendants/listener after exit 0.
+The new code is syntax-checked only; live validation remains blocked by launcher
+adoption. Product-browser execution remains separately unapproved.
+
 # CI-2C acceptance boundary
 
 This directory is an independent synthetic recruitment fixture, not the product

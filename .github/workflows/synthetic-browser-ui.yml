@@ -17,6 +17,13 @@ jobs:
       run:
         working-directory: tools/ci-browser-ui
     steps:
+      # Fail closed until a separately reviewed launcher is adopted on a protected ref.
+      # A hash supplied by the candidate PR is not a trust anchor.
+      - name: Require protected privileged launcher
+        shell: bash
+        run: |
+          echo 'CI_BROWSER_TRUSTED_LAUNCHER_REQUIRED: candidate scripts must not run as host root.'
+          exit 1
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false

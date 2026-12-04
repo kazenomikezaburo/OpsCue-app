@@ -72,6 +72,19 @@ for (let attempt = 0; attempt < 30; attempt++) {
 }
 throw new Error('Fixture server failed its loopback readiness check');
 JS
+# Handshake prevents a fast browser run from ending before outside observation.
+node --input-type=module <<'JS'
+import { readlinkSync, writeFileSync } from 'node:fs';
+writeFileSync('/output/pid-namespace', readlinkSync('/proc/self/ns/pid'));
+writeFileSync('/output/net-namespace', readlinkSync('/proc/self/ns/net'));
+writeFileSync('/output/ready', 'fixture listener ready');
+JS
+observed=false
+for attempt in {1..100}; do
+  if [[ -f /output/observed ]]; then observed=true; break; fi
+  sleep .1
+done
+test "$observed" = true
 node node_modules/@playwright/test/cli.js test --config playwright.config.mjs
 stop_server
 trap - EXIT
