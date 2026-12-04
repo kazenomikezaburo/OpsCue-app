@@ -1,0 +1,53 @@
+# CI-3 input comparison (no executor)
+
+`validateCi3Input({ ticket, approval, observation, now })` is a pure, dependency-free
+comparison of separately supplied records. The result is frozen and always contains
+`executionAuthorized: false`. It never reads files, hashes bytes, discovers a target,
+connects to a database, executes SQL, calls Auth, loads secrets, or starts processes.
+No workflow or required check is added. Test data and SQL filenames are synthetic;
+no SQL file is created or executed.
+
+## Version 1 contract
+
+Ticket: `version: 1`, `approvalId`, opaque non-secret `environmentId`, complete
+lowercase 40-hex `sha`, `operation`, `actor`, `validFrom`, `validUntil`, ordered
+`inputs`, positive integer `attempt`, nullable `previousRunId`.
+
+Each input has exactly `path`, complete lowercase 64-hex `sha256`, and
+`entryType: "regular"`. Order is significant. Empty/duplicate/case-colliding paths,
+absolute/traversal/Windows device paths and link entries are rejected. At most 128
+inputs, 240 characters per path. All-zero SHA/hash placeholders are rejected.
+
+Operations: `connection-check`, `migration-apply`, `auth-fixture`,
+`auth-rls-rpc-test`. These names describe proposed approval categories; none is
+authorized for execution by this module or this PR.
+
+Approval: the same binding fields as the ticket, plus `status: "approved"` and
+`retry: { maxAttempts, authorizedAttempt, previousRunId }`. Each attempt requires
+an exact approval. `maxAttempts` is bounded to 1..10, not a general retry allowance.
+Initial attempt requires both prior-run references to be null. A retry requires
+the exact prior run, a failed/stopped result and confirmed cleanup. Unknown results
+and successful runs cannot be replayed. Idempotency/replay storage is not implemented.
+
+Observation: `environmentId`, `sha`, `operation`, `actor`, ordered `inputs`,
+`previousRun` (null or `{ id, result, cleanupConfirmed }`). `now` is supplied by the
+caller. Timestamps must be canonical UTC ISO strings with milliseconds; validity
+is `[validFrom, validUntil)`. Unknown/missing fields and exotic objects are rejected
+without invoking getters/proxy traps or echoing the supplied content in errors.
+
+## Trust boundary and future gates
+
+The PM approval record must be loaded from a separately protected source; a ticket
+cannot approve itself. A reviewed adapter must independently hash the pinned
+revision's real files, reject links, obtain target observations, use a trusted
+clock, and recheck freshness/identity immediately before any separately approved
+operation. This function does not authenticate those records, verify a signature,
+prove isolation or perform TOCTOU protection. Identical fabricated records can
+match; they still confer no execution authority.
+
+Live executor design, protected approval provenance, credentials, immutable input
+acquisition, single-use/replay state, target identity, cleanup/rollback evidence and
+operation-specific PM authorization remain future gates. Supabase invitation and
+Backend migration plan remain prerequisites for their respective live stages.
+
+Run only the synthetic tests: `node --test scripts/ci3/validate-input.test.mjs`.
