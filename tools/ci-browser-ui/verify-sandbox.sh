@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+test "$(id -u)" -eq 0
+source_dir=$1 browsers=$2 scratch=$3 node_binary=$4 run_uid=$5 run_gid=$6
+test "$run_uid" -ne 0
+host_home=$scratch/host-home
+mkdir "$host_home"
+printf 'non-secret host sentinel\n' > "$host_home/sentinel"
+# A real pathname Unix listener outside the allowlisted mounts.
+"$node_binary" --input-type=module -e '
+  import { createServer } from "node:net";
+  createServer().listen(process.argv[1]);
+' "$host_home/socket" &
+socket_pid=$!
+trap 'kill "$socket_pid" 2>/dev/null || true; wait "$socket_pid" 2>/dev/null || true' EXIT
+for attempt in {1..50}; do
+  [[ -S "$host_home/socket" ]] && break
+  sleep .1
+done
+test -S "$host_home/socket"
+run_case() {
+  local mode=$1 limit=$2 output=$scratch/$1
+  mkdir "$output"
+  printf 'non-secret canary\n' > "$output/host-file"
+  "$node_binary" -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify(process.argv.slice(2)))' \
+    "$output/forbidden-paths.json" "$host_home/sentinel" "$host_home/socket"
+  # Only dedicated output is writable; source and browser inputs are read-only.
+  chown -R "$run_uid:$run_gid" "$output"
+  timeout --signal=TERM --kill-after=5s "$limit" \
+    unshare --net --fork --kill-child=SIGKILL -- \
+    bash "$source_dir/launch-sandbox.sh" "$source_dir" "$browsers" "$output" \
+      "$node_binary" "$run_uid" "$run_gid" "$mode"
+}
+for mode in file-refusal network-refusal; do
+  result=0
+  run_case "$mode" 30s > "$scratch/$mode.log" 2>&1 || result=$?
+  test "$result" -eq 1
+  grep -q 'ISOLATION_REFUSED' "$scratch/$mode.log"
+  test ! -e "$scratch/$mode/accepted"
+  test ! -e "$scratch/$mode/browser-started"
+  printf 'Isolation violation refused before execution: %s\n' "$mode"
+done
+# Exact same launcher, privileges, mounts and guard as the browser run.
+run_case timeout 12s > "$scratch/timeout.log" 2>&1 &
+timeout_pid=$!
+for attempt in {1..80}; do
+  [[ -f "$scratch/timeout/ready" ]] && break
+  sleep .1
+done
+test -f "$scratch/timeout/ready"
+pid_namespace=$(cat "$scratch/timeout/pid-namespace")
+net_namespace=$(cat "$scratch/timeout/net-namespace")
+host_processes() {
+  local entry
+  for entry in /proc/[0-9]*/ns/pid; do
+    if [[ "$(readlink "$entry" 2>/dev/null || true)" == "$pid_namespace" ]]; then
+      printf '%s\n' "${entry%/ns/pid}"
+    fi
+  done
+}
+mapfile -t processes < <(host_processes)
+test "${#processes[@]}" -ge 3
+test "$(readlink "${processes[0]}/ns/net")" = "$net_namespace"
+# Pin the network namespace from outside so listener disappearance can be measured.
+exec {net_fd}< "${processes[0]}/ns/net"
+nsenter --net="/proc/$$/fd/$net_fd" ss -ltn | grep -q ':5179 '
+result=0
+wait "$timeout_pid" || result=$?
+test "$result" -eq 124
+for attempt in {1..50}; do
+  [[ -z "$(host_processes)" ]] && break
+  sleep .1
+done
+test -z "$(host_processes)"
+if nsenter --net="/proc/$$/fd/$net_fd" ss -ltn | grep -q ':5179 '; then
+  echo 'Timeout listener survived' >&2
+  exit 1
+fi
+exec {net_fd}<&-
+echo 'Forced timeout exit 124; all namespace descendants and listener gone (outside observation).'
+run_case browser 180s
+test -f "$scratch/browser/browser-started"
+echo 'Normal browser completion and namespace teardown succeeded.'

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Called only by the root verifier, in a fresh network namespace.
+set -euo pipefail
+source_dir=$1 browsers=$2 output=$3 node_binary=$4 run_uid=$5 run_gid=$6 mode=$7
+ip link set dev lo up
+if [[ "$mode" == network-refusal ]]; then
+  ip link add forbidden0 type veth peer name forbidden1
+fi
+extra=()
+if [[ "$mode" == file-refusal ]]; then
+  extra=(--ro-bind "$output/host-file" /host-probe)
+fi
+exec bwrap --unshare-pid --unshare-ipc --unshare-uts --new-session --die-with-parent \
+  --uid "$run_uid" --gid "$run_gid" --cap-drop ALL --clearenv \
+  --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
+  --symlink usr/bin /bin --symlink usr/sbin /sbin \
+  --dir /runtime --ro-bind "$node_binary" /runtime/node \
+  --dir /etc --ro-bind /etc/fonts /etc/fonts \
+  --proc /proc --dev /dev --tmpfs /tmp --dir /home \
+  --ro-bind "$source_dir" /work --ro-bind "$browsers" /browsers \
+  --bind "$output" /output "${extra[@]}" --chdir /work \
+  --setenv PATH /runtime:/usr/bin:/bin --setenv HOME /tmp \
+  --setenv TMPDIR /tmp --setenv CI true --setenv PLAYWRIGHT_BROWSERS_PATH /browsers \
+  --setenv CI_BROWSER_EVIDENCE /output/evidence --setenv CI_BROWSER_MODE "$mode" \
+  bash -e run-isolated.sh

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-test "$$" -eq 1
+node isolation-guard.mjs
 node --input-type=module <<'JS'
 import { networkInterfaces } from 'node:os';
 import { createServer, connect } from 'node:net';
@@ -49,6 +49,11 @@ try {
 console.log('Isolation verified: loopback works; no external IPv4, IPv6 or DNS route.');
 JS
 
+if [[ "$CI_BROWSER_MODE" == timeout ]]; then
+  exec node timeout-probe.mjs
+fi
+test "$CI_BROWSER_MODE" = browser
+touch /output/browser-started
 node server.mjs &
 server_pid=$!
 stop_server() {

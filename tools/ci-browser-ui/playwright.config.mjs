@@ -15,7 +15,7 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1366, height: 900 } } },
+    { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
     { name: 'mobile-width', use: { viewport: { width: 390, height: 844 } } },
   ],
 });

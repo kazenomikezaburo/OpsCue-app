@@ -28,6 +28,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo -n apt-get update
+          sudo -n apt-get install --no-install-recommends -y bubblewrap
           printf 'Tested merge commit: %s\n' "$(git rev-parse HEAD)"
           test "$(node --version)" = v22.23.3
           for dir in ../.. .; do
@@ -72,29 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           scratch="$(mktemp -d "$RUNNER_TEMP/opscue-browser.XXXXXX")"
-          export CI_BROWSER_UID="$(id -u)" CI_BROWSER_GID="$(id -g)"
-          host_network="$(readlink /proc/self/ns/net)"
-          host_pid="$(readlink /proc/self/ns/pid)"
-          # PID namespace teardown kills remaining descendants, including detached ones.
-          sudo -n timeout --signal=TERM --kill-after=5s 15s \
-            unshare --pid --fork --kill-child=SIGKILL --mount-proc -- \
-            setpriv --reuid "$CI_BROWSER_UID" --regid "$CI_BROWSER_GID" --clear-groups --no-new-privs -- \
-            bash -e -c 'test "$$" -eq 1; (sleep 3; touch "$1/escaped") </dev/null >/dev/null 2>&1 & touch "$1/spawned"' probe "$scratch"
-          sleep 4
-          test -f "$scratch/spawned" && test ! -e "$scratch/escaped"
-          echo 'PID namespace descendant teardown verified.'
-          sudo -n timeout --signal=TERM --kill-after=10s 180s \
-            unshare --net --pid --fork --kill-child=SIGKILL --mount-proc -- \
-            bash -e -c '
-              ip link set dev lo up
-              test "$(readlink /proc/self/ns/net)" != "$1"
-              test "$(readlink /proc/self/ns/pid)" != "$2"
-              test -z "$(ip -4 route show default)" && test -z "$(ip -6 route show default)"
-              shift 2
-              exec "$@"
-            ' namespace "$host_network" "$host_pid" \
-            setpriv --reuid "$CI_BROWSER_UID" --regid "$CI_BROWSER_GID" --clear-groups --no-new-privs -- \
-            env -i HOME="$scratch" PATH="$PATH" TMPDIR="$scratch" CI=true \
-            PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/opscue-chromium" \
-            CI_BROWSER_EVIDENCE="$scratch/evidence" bash -e run-isolated.sh
+          sudo -n env -i PATH="$PATH" bash verify-sandbox.sh \
+            "$PWD" "$RUNNER_TEMP/opscue-chromium" "$scratch" \
+            "$(command -v node)" "$(id -u)" "$(id -g)"
           echo 'Synthetic browser job completed; evidence stays in the runner temporary directory.'
