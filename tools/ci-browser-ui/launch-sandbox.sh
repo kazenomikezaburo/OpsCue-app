@@ -11,7 +11,7 @@ if [[ "$mode" == file-refusal ]]; then
   extra=(--ro-bind "$output/host-file" /host-probe)
 fi
 exec bwrap --unshare-pid --unshare-ipc --unshare-uts --new-session --die-with-parent \
-  --uid "$run_uid" --gid "$run_gid" --cap-drop ALL --clearenv \
+  --cap-drop ALL --cap-add CAP_SETUID --cap-add CAP_SETGID --cap-add CAP_SETPCAP --clearenv \
   --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
   --symlink usr/bin /bin --symlink usr/sbin /sbin \
   --dir /runtime --ro-bind "$node_binary" /runtime/node \
@@ -22,4 +22,4 @@ exec bwrap --unshare-pid --unshare-ipc --unshare-uts --new-session --die-with-pa
   --setenv PATH /runtime:/usr/bin:/bin --setenv HOME /tmp \
   --setenv TMPDIR /tmp --setenv CI true --setenv PLAYWRIGHT_BROWSERS_PATH /browsers \
   --setenv CI_BROWSER_EVIDENCE /output/evidence --setenv CI_BROWSER_MODE "$mode" \
-  bash -e run-isolated.sh
+  setpriv --reuid "$run_uid" --regid "$run_gid" --clear-groups --bounding-set=-all --no-new-privs -- bash -e run-isolated.sh
