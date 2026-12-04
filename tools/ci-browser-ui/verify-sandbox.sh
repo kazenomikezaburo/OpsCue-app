@@ -13,6 +13,7 @@ printf 'non-secret host sentinel\n' > "$host_home/sentinel"
 ' "$host_home/socket" &
 socket_pid=$!
 trap 'kill "$socket_pid" 2>/dev/null || true; wait "$socket_pid" 2>/dev/null || true' EXIT
+trap 'echo "Sandbox verification failed at line $LINENO"; for log in "$scratch"/*.log; do [[ ! -f "$log" ]] || tail -n 30 "$log"; done' ERR
 for attempt in {1..50}; do
   [[ -S "$host_home/socket" ]] && break
   sleep .1
