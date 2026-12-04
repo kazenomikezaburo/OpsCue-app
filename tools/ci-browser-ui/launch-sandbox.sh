@@ -19,7 +19,7 @@ exec bwrap --unshare-pid --unshare-ipc --unshare-uts --new-session --die-with-pa
   --symlink usr/bin /bin --symlink usr/sbin /sbin \
   --dir /runtime --ro-bind "$node_binary" /runtime/node \
   --dir /etc --ro-bind /etc/fonts /etc/fonts \
-  --proc /proc --dev /dev --tmpfs /tmp --dir /home \
+  --proc /proc --dev /dev --perms 1777 --tmpfs /tmp --dir /home \
   --ro-bind "$source_dir" /work --ro-bind "$browsers" /browsers \
   --bind "$output" /output "${extra[@]}" --chdir /work \
   --setenv PATH /runtime:/usr/bin:/bin --setenv HOME /tmp \
