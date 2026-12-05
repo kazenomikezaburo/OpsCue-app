@@ -1,5 +1,11 @@
 # CI-3 input comparison (no executor)
 
+> BLOCKED after the new pre-isolation Bash finding. The optional workflow refuses
+> before checkout and before any candidate Bash. The existing 11 preflight and 56
+> comparator cases remain unchanged; their previous green runs are historical.
+> Resumption requires the independently adopted common OpsCue-infra boundary, not
+> another PR-side launcher. This turn does not authorize privileged execution.
+
 `validateCi3Input({ ticket, approval, observation, now })` is a pure, dependency-free
 comparison of separately supplied records. The result is frozen and always contains
 `executionAuthorized: false`. It never reads files, hashes bytes, discovers a target,
