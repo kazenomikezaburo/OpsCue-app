@@ -10,6 +10,7 @@
 4. An approval is scoped to the stated branch/SHA, files, commands, providers, environment, budget and run limit where applicable. Task-specific approvals do not carry over. Once effective, DEC-13 applies across Issues that meet its recorded conditions.
 5. A conflicting contract or unknown backend wire shape is **BLOCKED**. Never guess, implicitly widen scope or relax a safety gate.
 6. Application/notification/authorization and other canonical domain facts belong to their respective authoritative Backend domain; AI-generated suggestions are never canonical operational truth.
+7. Pullfrogのレビュー・分析・ラベルは補助証拠であり、操作許可・人間のApprove・製品受入・DEC-13発効を意味しない。起動方法（自動実行・手動依頼・メンション・Console等）を問わず、Pullfrogによる実装・push・正式Approve・マージ・CI修正を禁止する。Codexが根拠と影響を照合し、未解決P0・P1と検証不足を明記する。Pullfrog設定・外部送信先・credential・費用・実行範囲はPM本人の管理とし、変更は別承認とする。
 
 ## Protected operations — require separate explicit authorization
 
