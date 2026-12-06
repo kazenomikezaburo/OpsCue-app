@@ -67,10 +67,16 @@ function harness() {
   const resolve = (name) => {
     if (name === "react") return hooks;
     if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
-    if (name.startsWith("@/lib/")) return require("../../" + name.slice(2));
+    if (name === "@/lib/worker/recruitment/project-recruitment-schema") return require("../../lib/worker/recruitment/project-recruitment-schema");
+    if (name === "@/lib/worker/recruitment/recruitment-selection") return require("../../lib/worker/recruitment/recruitment-selection");
+    if (name === "@/lib/worker/recruitment/__fixtures__/project-recruitment.fixture") return require("../../lib/worker/recruitment/__fixtures__/project-recruitment.fixture");
+    if (name === "@/lib/worker/recruitment/__fixtures__/project-recruitment-reader.fixture") return require("../../lib/worker/recruitment/__fixtures__/project-recruitment-reader.fixture");
+    if (name === "@/lib/worker/recruitment/project-recruitment-reader") return require("../../lib/worker/recruitment/project-recruitment-reader");
     if (name === "./use-project-recruitment-read") return load("components/worker/recruitment/use-project-recruitment-read.ts", resolve, browser);
     if (name === "./recruitment-shift-row") return { getRecruitmentShiftHoldReason: (shift) => shift.applicationAvailability === "allowed" && shift.hasActiveApplication === false ? null : "hold" };
-    if (name.startsWith("./")) return Object.fromEntries(components.map((component) => [component, component]));
+    if (["./project-recruitment-list", "./project-recruitment-detail", "./recruitment-application-sheet", "./recruitment-batch-result", "./recruitment-state"].includes(name)) {
+      return Object.fromEntries(components.map((component) => [component, component]));
+    }
     throw new Error("Unexpected demo boundary: " + name);
   };
   const { RecruitmentDemo } = load("components/worker/recruitment/recruitment-demo.tsx", resolve, browser);
