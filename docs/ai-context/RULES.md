@@ -34,3 +34,9 @@ Record each decision in `DECISIONS.md` with immutable decision ID, evidence, alt
 ## DEC-13発効後の扱い
 
 上記の承認照合には、発効済みDEC-13に記録された包括許可を使用できる。適用対象・範囲・失効条件はCONTRIBUTINGを参照する。固定期間ごとの再申請は不要。既存HOLD・BLOCKED、個別承認対象、過去の証拠は維持する。
+
+## BE static implementation proposals — PM continuing approval (#27)
+
+PM approval dated 2026-12-07 permits Backend to investigate existing DB/authorization specifications and code, add new migration files, run approved DB-free static checks, commit/push on an Issue-specific branch, and open a Draft proposal PR before formal design agreement. PM decides adoption, changes or rejection from the diff. This continuing individual approval applies before DEC-13 activation; #32–#35 proposals do not enact DEC-04/05 or replace canonical contracts. An undecided design may be proposed within this scope, but uncertain execution safety remains BLOCKED.
+
+Verify the dedicated worktree, official origin, exact base SHA/branch, permitted commands, pinned runtime, communication/output paths, publication and stop conditions. Verify that push/PR events cannot launch DB operations or external deployment; stop those actions if an integration is unknown or unsafe. Existing migrations must not be edited. Draft readiness, merge, DB connections/SQL/migration application, Auth/fixtures/secrets, real environments, deployments and spending still need separate approval. Keep required human reviews, runtime acceptance, zero additional cost, Infra freeze and existing HOLD/BLOCKED boundaries. See CONTRIBUTING and #27 for scope and evidence.
