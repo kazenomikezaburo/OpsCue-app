@@ -20,8 +20,8 @@
 --   1. authenticated no longer has INSERT on the table, so no direct INSERT
 --      reaches RLS at all (fail closed).
 --   2. The worker INSERT policy is dropped so a future re-grant cannot silently re-open the path.
---      The System admin INSERT policy from 002 is left untouched (dead without the grant; revisit
---      together with DEC-04/05).
+--      (The System admin and Manager INSERT paths were already removed earlier: the System admin INSERT
+--      policy was dropped in 007 and again in 20260927071949, and Managers never had one.)
 -- Unchanged: SELECT policies/grants, the update restrictions, the planned-time validation trigger
 -- (it still applies to every insert path, including the RPC), the RPC and its ACL. The RPC and other
 -- SECURITY DEFINER functions are unaffected because they run with their owner's privileges.
